@@ -1,16 +1,26 @@
 
 import streamlit as st
 import pandas as pd
+import joblib
 from catboost import CatBoostClassifier
 
-# Load the trained Machine Learning model
-model = CatBoostClassifier()
-model.load_model("catboost_model.cbm")
+# Load CatBoost model
+cat_model = CatBoostClassifier()
+cat_model.load_model("catboost_model.cbm")
+
+# Load Tuned KNN model
+knn_model = joblib.load("tuned_knn_model.pkl")
 
 # Website heading
 st.title("Candidate Allocation Prediction")
 
-st.write("Enter candidate scores to predict the allocation status.")
+st.write("Choose a Machine Learning model and enter candidate scores.")
+
+# Model selection
+model_choice = st.selectbox(
+    "Select Machine Learning Model",
+    ["CatBoost", "Tuned KNN"]
+)
 
 # Input fields
 candidate = st.number_input("Candidate ProSki", min_value=0.0)
@@ -26,6 +36,12 @@ if st.button("Predict Allocation Status"):
         "Job Proski": [job]
     })
 
-    prediction = model.predict(input_data)
+    # Select model
+    if model_choice == "CatBoost":
+        prediction = cat_model.predict(input_data)
+    else:
+        prediction = knn_model.predict(input_data)
 
-    st.success("Predicted Allocation Status: " + str(prediction[0][0]))
+    result = prediction.reshape(-1)[0]
+
+    st.success("Predicted Allocation Status: " + str(result))
